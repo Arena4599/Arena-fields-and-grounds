@@ -10,6 +10,19 @@ Application source is implemented and its local checks pass. Cloud publication w
 
 The included standalone preview is usable locally and saves records in IndexedDB in that browser. It DOES NOT sync between devices. Its data is separate from the hosted application, and clearing browser storage deletes it. Preview data is not migrated into cloud storage. JPEG, PNG, and WebP photos are supported; HEIC depends on browser decoding and gives a conversion message where unsupported.
 
+## Inventory
+
+Open **Inventory**, then choose **Baseball** or **Softball**. Each field has its own items and quantities.
+
+- **Add item:** enter a name, unit (bags, pounds, gallons, or each), opening quantity, and whether it is a consumable or reusable equipment.
+- **Log usage:** deduct consumables and record the date, crew member, and job or reason.
+- **Adjust quantity:** add/restock supplies or remove stock to correct a count. Every adjustment stays in the dated history. Corrections do not erase prior entries.
+- **Export usage CSV:** download the selected field's usage and adjustment history.
+
+Quantities support three decimal places. Usage/removals cannot make stock negative. Repeated save requests do not deduct stock twice. Full JSON backup/restore includes inventory and its history; the regular maintenance CSV format is unchanged.
+
+Inventory works in the local preview and is implemented in the authenticated server API. The preview remains browser-local; cloud synchronization is still pending deployment. Existing records, photos, branding, and backup/import controls are preserved.
+
 ## Preview on your computer
 
 1. On GitHub, choose **Code → Download ZIP**, then extract it (or clone this repository).
@@ -43,6 +56,7 @@ Node.js 22+ is needed only to rebuild or run source checks:
 ```sh
 node work/build.mjs
 node work/check.mjs
+node work/inventory-check.mjs
 node work/local-preview.mjs preview/index.html
 ```
 
@@ -58,10 +72,19 @@ The generated `preview/index.html` is committed so you can preview without a bui
 - work/build.mjs: deterministic dependency-free build
 - work/check.mjs: screen rendering, calculations, API access, and validation checks
 - work/local-preview.mjs: standalone browser-local preview builder
+- work/preview-template.html: customized preview source, preserving branding and backup/import controls
+- work/inventory-client.js: shared inventory screen and entry forms
+- work/local-api.js: IndexedDB adapter, including atomic stock validation
+- work/inventory-check.mjs: inventory API tests against SQLite
+- work/inventory-browser-check.mjs: optional Playwright workflow tests
 
 Build: `node work/build.mjs`
 Check: `node work/check.mjs`
 
-The checks use a small DOM and database mock. Browser layout, real D1/R2 integration, hosting manifest/migration handling, and production deployment have not been verified. Before publishing, use the Sites source workflow with a fresh source credential for the existing project ID, validate the hosting storage configuration using the installed Sites tooling, include the schema migration in the deployment artifact, push the exact source commit, and deploy privately. Do not create a replacement Site.
+The basic screen checks use a small DOM mock. API checks use Node’s in-memory SQLite database, including inventory balance and ownership checks. Inventory browser checks cover entry, adjustments, persistence, and backup/restore. Real D1/R2 integration, hosting manifest/migration handling, and production deployment have not been verified. Before publishing, use the Sites source workflow with a fresh source credential for the existing project ID, validate the hosting storage configuration using the installed Sites tooling, include the schema migration in the deployment artifact, push the exact source commit, and deploy privately. Do not create a replacement Site.
 
 A running deployment needs DB (Cloudflare D1), BUCKET (Cloudflare R2), the records table from the migration, and dispatch-injected oai-authenticated-user-id headers. Never expose the Worker directly without a trusted authentication layer.
+
+Inventory uses the existing `records` table; no new database migration is needed. Balances use integer thousandths and a conditional SQLite insert to keep simultaneous deductions from overusing stock. Ledger entries cannot be overwritten or deleted through the API; enter a correction instead.
+
+The optional browser check requires Playwright and a Chromium installation. Run `node work/inventory-browser-check.mjs`; set `CHROMIUM_PATH` if using system Chromium. Ordinary preview use needs no Playwright or Node installation.
