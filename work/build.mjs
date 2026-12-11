@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs';
-const html=readFileSync('work/page.html','utf8').replace(/\/\/ Inventory balances[\s\S]*?(?=function render\(\))/,()=>readFileSync('work/inventory-client.js','utf8')+'\n');
-const api=readFileSync('worker/api.js','utf8');
+const html=readFileSync('work/page.html','utf8').replace(/\/\/ Inventory balances[\s\S]*?(?=function render\(\))/,()=>['work/inventory-client.js','work/inventory-counts-core.js','work/inventory-counts-ui.js'].map(p=>readFileSync(p,'utf8')).join('\n')+'\n');
+const api=['work/inventory-counts-core.js','worker/inventory-counts.js','worker/api.js'].map(p=>readFileSync(p,'utf8')).join('\n');
 writeFileSync('worker/index.js','const HTML='+JSON.stringify(html)+';\n'+api);
 mkdirSync('dist/server',{recursive:true});mkdirSync('dist/.openai',{recursive:true});
 copyFileSync('worker/index.js','dist/server/index.js');copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');

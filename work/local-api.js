@@ -6,7 +6,9 @@ async function api(path,options={}){
  const fail=message=>{failed=true;tx.abort();reject(new Error(message))};
  if(options.method==='POST'){
  const d=JSON.parse(options.body);
- if(['inventory','stock'].includes(d.kind)){
+ if(path==='/api/inventory/counts'){
+ const request=store.getAll();request.onsuccess=()=>{try{const all=request.result,key='count-import-'+d.id;const old=all.find(r=>r.id===key);const fingerprint=JSON.stringify([d?.id,d?.date,d?.notes,d?.worker,Array.isArray(d?.counts)?d.counts.map(c=>[c?.itemId,c?.field,c?.title,c?.unit,c?.quantity,c?.expected,c?.consumable]):null]);if(old){if(old.fingerprint!==fingerprint)return fail('Import ID already used for different counts.');result=old.result;return}const plan=inventoryCountPlan(d,all);result={records:plan.records,summary:plan.summary};for(const r of plan.records)store.add(r);store.add({id:key,kind:'inventoryBatch',fingerprint,result});}catch(err){fail(err.message)}};
+ }else if(['inventory','stock'].includes(d.kind)){
  const request=store.getAll();request.onsuccess=()=>{
  const all=request.result,existing=all.find(r=>r.id===d.id);if(existing){if(existing.kind!==d.kind)return fail('Record ID already exists.');result=existing;return}
  if(!/^[a-zA-Z0-9-]{1,150}$/.test(d.id)||!['Baseball','Softball'].includes(d.field)||!/^\d{4}-\d{2}-\d{2}$/.test(d.date))return fail('Check the item date and field.');
@@ -25,11 +27,11 @@ async function api(path,options={}){
  store.add(result);
  };
  }else{
- const request=store.get(d.id);request.onsuccess=()=>{if(['inventory','stock'].includes(request.result?.kind))return fail('Inventory history cannot be overwritten.');result=d;store.put(d)};
+ const request=store.get(d.id);request.onsuccess=()=>{if(['inventory','stock','inventoryBatch'].includes(request.result?.kind))return fail('Inventory history cannot be overwritten.');result=d;store.put(d)};
  }
  }else if(options.method==='DELETE'){
- const id=decodeURIComponent(path.slice(13)),request=store.get(id);request.onsuccess=()=>{if(['inventory','stock'].includes(request.result?.kind))return fail('Inventory history is permanent. Record a correction instead.');store.delete(id);result={ok:true}};
- }else{const request=store.getAll();request.onsuccess=()=>result=request.result}
+ const id=decodeURIComponent(path.slice(13)),request=store.get(id);request.onsuccess=()=>{if(['inventory','stock','inventoryBatch'].includes(request.result?.kind))return fail('Inventory history is permanent. Record a correction instead.');store.delete(id);result={ok:true}};
+ }else{const request=store.getAll();request.onsuccess=()=>result=request.result.filter(r=>r.kind!=='inventoryBatch')}
  tx.oncomplete=()=>resolve(result);tx.onerror=()=>{if(!failed)reject(new Error('Could not save locally. Check available browser storage.'))};tx.onabort=tx.onerror;
  });
 }

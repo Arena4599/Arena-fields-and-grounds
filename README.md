@@ -23,6 +23,27 @@ Quantities support three decimal places. Usage/removals cannot make stock negati
 
 Inventory works in the local preview and is implemented in the authenticated server API. The preview remains browser-local; cloud synchronization is still pending deployment. Existing records, photos, branding, and backup/import controls are preserved.
 
+## Bulk inventory counts
+
+In **Inventory**, choose **Download count sheet**, update the **Count** column in a spreadsheet, save as CSV, and choose **Import counts**. You can include both Baseball and Softball in one file.
+
+Required columns: `Field,Item,Unit,Count`. Optional columns: `Consumable,Item ID`.
+
+```csv
+Field,Item,Unit,Count,Consumable,Item ID
+Baseball,Infield conditioner,bags,12,true,
+Softball,Chalk,bags,4.5,true,
+```
+
+- Counts are the physical quantity **on hand now**, not additional stock. Zero counts are supported; blank, negative, and over-precision counts are rejected.
+- Existing items match by Item ID or by field, name, and unit. Retain IDs from the downloaded sheet when possible. New items are created from unmatched names; consumable defaults to true unless false/no is supplied.
+- Review every row before choosing **Apply counts**. Duplicate or invalid rows are rejected before saving. Maximum: 250 rows and a 1 MB CSV file.
+- Existing items omitted from the file are unchanged. Each changed count creates a dated stock adjustment with your reason and crew name. Previous usage history remains intact.
+- The entire import is saved together. If stock changes after review, review a fresh count file instead of overwriting the newer balance. Retrying the same submitted import does not apply it twice.
+- Full backup/restore includes the resulting inventory and adjustment records. Scoring and scheduling are untouched.
+
+Development checks: `node work/inventory-counts-check.mjs` (SQLite) and optional `node work/inventory-counts-browser-check.mjs` (Playwright).
+
 ## Preview on your computer
 
 1. On GitHub, choose **Code → Download ZIP**, then extract it (or clone this repository).
