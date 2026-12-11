@@ -129,3 +129,8 @@ A running deployment needs DB (Cloudflare D1), BUCKET (Cloudflare R2), the recor
 Inventory uses the existing `records` table; no new database migration is needed. Balances use integer thousandths and a conditional SQLite insert to keep simultaneous deductions from overusing stock. Ledger entries cannot be overwritten or deleted through the API; enter a correction instead.
 
 The optional browser check requires Playwright and a Chromium installation. Run `node work/inventory-browser-check.mjs`; set `CHROMIUM_PATH` if using system Chromium. Ordinary preview use needs no Playwright or Node installation.
+
+
+## Installed iPhone app: phase-one visibility fix
+
+Build `phase1-20261211-r2` shows Reports and Inventory in a two-row mobile navigation, plus a visible phase-one report entry. It checks for later app releases on reopening and offers a manual update without clearing records, IndexedDB, photos, or account storage. An open entry must be saved or closed before updating. Installed apps that already have an older document open need to be closed completely in the app switcher and reopened once to load this fix. Do not delete the home-screen app or clear website data. The installed start address and storage names remain unchanged.

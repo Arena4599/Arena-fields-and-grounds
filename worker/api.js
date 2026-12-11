@@ -3,10 +3,11 @@ const validQuantity=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1000000
 const uuid=/^[a-zA-Z0-9-]{1,150}$/;
 export default {async fetch(request,env){
  const url=new URL(request.url);const p=url.pathname;
- if(!p.startsWith('/api/'))return new Response(HTML,{headers:{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",'X-Content-Type-Options':'nosniff','Cache-Control':'no-cache'}});
+ if(!p.startsWith('/api/'))return new Response(HTML,{headers:{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'}});
  const owner=request.headers.get('oai-authenticated-user-id');if(!owner)return json({error:'Sign in to access your grounds records.'},401);
  if(request.method!=='GET' && request.headers.get('Origin') && request.headers.get('Origin')!==url.origin)return json({error:'Invalid request origin.'},403);
  try{
+ if(p==='/api/version'&&request.method==='GET')return json({release:APP_RELEASE});
  if(p==='/api/inventory/counts'&&request.method==='POST'){const body=await request.text();if(body.length>1024*1024)return json({error:'Import is too large (maximum 1 MB).'},413);let d;try{d=JSON.parse(body)}catch{return json({error:'Invalid import JSON.'},400)}return await saveInventoryCounts(d,env,owner);}
  if(p==='/api/records'&&request.method==='GET'){const data=await env.DB.prepare('SELECT id,kind,payload FROM records WHERE owner=? AND kind!=\'inventoryBatch\'').bind(owner).all();return json(data.results.map(r=>({...JSON.parse(r.payload),id:JSON.parse(r.payload).clientId,kind:r.kind})));}
  if(p==='/api/records'&&request.method==='POST'){
