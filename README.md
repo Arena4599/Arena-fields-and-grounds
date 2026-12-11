@@ -44,6 +44,26 @@ Softball,Chalk,bags,4.5,true,
 
 Development checks: `node work/inventory-counts-check.mjs` (SQLite) and optional `node work/inventory-counts-browser-check.mjs` (Playwright).
 
+## Phase one of issue #1: centralized inventory reports
+
+Open **Reports → Inventory report**, or use **Inventory → Inventory report**. Both open the same report. The existing weekly/monthly maintenance reports are preserved in **Reports → Maintenance reports**, including the previous maintenance CSV import/export and backup controls.
+
+Choose **Baseball**, **Softball**, or **Both**, then an inclusive **From / Through** date range. Each item and unit stays on a separate row. The report shows opening balance, initial stock entered during the range, restocks, consumption, signed count corrections, and closing balance:
+
+`opening + initial entries + restocks - consumption + count corrections = closing`
+
+Opening balances use dated records strictly before From. Closing balances include Through. Initial inventory entries within the range appear in a separate column, rather than being mislabeled as restocks. No quantities with different units are combined.
+
+Imported physical counts, legacy `Bulk count:` adjustments, removals, and explicitly marked positive count corrections appear separately from restocks and consumption. Existing positive adjustments without a physical-count marker remain classified as restocks; history is not rewritten. Historical movements before an item's opening entry, or negative historical balances, are flagged for review.
+
+When adding an item or restocking, expand **Optional purchase / donation details** to record source and unit price/currency. Blank prices remain unknown; zero prices remain zero. Donation values are recorded estimates and are not presented as verified cost savings. Full backup/restore retains these optional fields and physical-count markers. Inventory records use the existing database schema; no migration is needed.
+
+Use **Print / Save as PDF**, then choose your browser's PDF destination to save a PDF. The printed report includes the selected fields/dates and both the balance summary and movement details. **Export inventory CSV** provides the balance summary without changing the existing maintenance CSV format.
+
+Phase one is implemented. Calendar extensions and performance dashboard work from phases two and three remain future work. Scoring, schedule behavior, existing records, burgundy branding, and logos are preserved. Issue #1 remains open for later phases.
+
+Checks: `node work/inventory-report-check.mjs`; optional Playwright workflow and PDF check: `node work/inventory-report-browser-check.mjs`.
+
 ## Preview on your computer
 
 1. On GitHub, choose **Code → Download ZIP**, then extract it (or clone this repository).

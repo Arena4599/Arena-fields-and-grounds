@@ -13,6 +13,7 @@ export default {async fetch(request,env){
  if(Number(request.headers.get('Content-Length')||0)>15000)return json({error:'Record is too large.'},413);
  let d=await request.json();if(!uuid.test(d.id)||!['work','rain','event','photo','check','inventory','stock'].includes(d.kind)||!['Baseball','Softball'].includes(d.field)||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||isNaN(Date.parse(d.date)))return json({error:'Check the date and field.'},400);
  let record={date:d.date,field:d.field};
+ if(['inventory','stock'].includes(d.kind)){try{Object.assign(record,inventoryMetadata(d))}catch(e){return json({error:e.message},400)}}
  if(d.kind==='inventory'){
  if(typeof d.title!=='string'||!d.title.trim()||d.title.length>160||typeof d.unit!=='string'||!d.unit.trim()||d.unit.length>30||!validQuantity(d.opening)||typeof d.consumable!=='boolean')return json({error:'Enter an item name, unit, and non-negative opening quantity (up to three decimals).'},400);
  record={...record,title:d.title.trim(),unit:d.unit.trim(),opening:d.opening,consumable:d.consumable,clientId:d.id};
