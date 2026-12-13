@@ -1,0 +1,3 @@
+import {spawnSync} from 'node:child_process';
+const suites=process.argv.includes('--browser')?['inventory-browser-check.mjs','inventory-counts-browser-check.mjs','inventory-report-browser-check.mjs','installed-update-browser-check.mjs','calendar-browser-check.mjs']:['check.mjs','inventory-check.mjs','inventory-counts-check.mjs','inventory-report-check.mjs','calendar-check.mjs'];
+for(const file of suites){const result=spawnSync(process.execPath,['work/'+file],{stdio:'inherit'});if(result.status!==0)process.exit(result.status||1)}console.log(`${suites.length} ${process.argv.includes('--browser')?'browser':'core'} suites passed.`);

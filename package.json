@@ -1,1 +1,11 @@
-{"name":"arena-fields-grounds","private":true,"type":"module"}
+{
+  "name": "arena-fields-grounds",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node work/build.mjs",
+    "preview:build": "node work/local-preview.mjs preview/index.html",
+    "test": "node work/test.mjs",
+    "test:browser": "node work/test.mjs --browser"
+  }
+}
