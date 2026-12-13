@@ -134,3 +134,49 @@ The optional browser check requires Playwright and a Chromium installation. Run 
 ## Installed iPhone app: phase-one visibility fix
 
 Build `phase1-20261211-r2` shows Reports and Inventory in a two-row mobile navigation, plus a visible phase-one report entry. It checks for later app releases on reopening and offers a manual update without clearing records, IndexedDB, photos, or account storage. An open entry must be saved or closed before updating. Installed apps that already have an older document open need to be closed completely in the app switcher and reopened once to load this fix. Do not delete the home-screen app or clear website data. The installed start address and storage names remain unchanged.
+
+## Phase Two — review branch only
+
+Phase Two extends the existing `event` records and Calendars view. It does not replace the database, seed schedules, or create inventory. Game and practice schedules begin empty; any existing maintenance entries remain available under **Maintenance** or **All**. Baseball and Softball calendars stay separate.
+
+### Calendar workflow
+
+- **Add calendar entry** supports Game, Practice, and Maintenance; date; optional team level, opponent, start/end time, and external game ID; title and notes.
+- **Change status** supports Scheduled, Completed, Postponed, and Canceled. A postponement or cancellation requires a reason, categorized as Weather or Other when known.
+- **Rainout** defaults to Postponed / Weather / Rainout. It can also record a weather cancellation.
+- **Reschedule** retains the same event ID, preserves the original date/time, and appends the previous/current schedules and statuses to history. It defaults the new appointment to Scheduled. A rescheduled game remains one game, including after backup/restore.
+- New calendar events are canceled rather than deleted so history is retained. Existing legacy maintenance entries retain the prior delete action until they are upgraded by an explicit edit. No legacy record is rewritten merely by reading it.
+
+Dates are venue-local calendar dates (`YYYY-MM-DD`), without UTC date shifting. Optional times use 24-hour `HH:MM`; the CSV importer also accepts `h:mm AM/PM`. End times must follow start times on the same day; overnight entries are not supported in this increment. History is bounded to 200 changes per event and is never silently truncated.
+
+### Schedule CSV import
+
+Choose **Download CSV template** for a header-only template, then **Import schedule CSV**. Required columns are `Field,Type,Date`. The complete supported header is:
+
+```csv
+Field,Type,Date,Start Time,End Time,Team Level,Opponent,Title,External Game ID,Notes,Status,Reason Category,Reason
+```
+
+Review shows each new, duplicate, or invalid row before anything is saved. Correct errors before importing; duplicates are skipped. The limit is 250 rows / 1 MB. Existing events are not updated by CSV imports—use their status/reschedule controls.
+
+Duplicate matching is scoped to the owner, field, and event type. It uses an external game ID when both entries have one, or otherwise team level, opponent (title when no opponent), date, and time. Earlier rescheduled dates/times and earlier identity keys remain recognized, so reimporting the original schedule does not recreate a moved game. Different external game IDs can identify separate doubleheader games; give distinct IDs or times when similar entries are intentional.
+
+Local IndexedDB imports use one read/write transaction. The authenticated D1 API uses one transaction with a calendar revision guard for each save/import. If another change happens after review, the entire import is rejected for re-review. A repeated confirmed request is idempotent. Invalid rows, conflicts, and failed inserts cannot leave a partial import.
+
+### Compatibility and preservation
+
+Legacy events are read as Maintenance, with Completed derived from their existing `done` flag. IDs, dates, notes (including whitespace), extra legacy properties, and existing completion state are retained. Phase One inventory reports, bulk counts, prices, donation metadata, burgundy styling, logos, and the existing inventory storage names are unchanged. Missing softball inventory remains missing. Maintenance reports continue to count only maintenance events; games/practices do not inflate those counts.
+
+Full JSON backups include event type, status, optional details, original schedule, identity keys, and history. Restore validates those fields and merges by stable ID without overwriting existing IDs. Historical duplicates with distinct IDs are retained deliberately through the explicit backup restore path; this exception does not weaken new manual/CSV duplicate checks. The prior maintenance CSV format remains unchanged and represents maintenance entries, not complete typed game histories. Use the calendar CSV for schedules and full JSON for backups.
+
+Internal calendar revision/import markers are excluded from public record lists and full backups. No schema migration, database reset, storage replacement, or production data access is required by this PR.
+
+### Verification and review
+
+- `npm run build` and `npm run preview:build` generate the Worker and local preview.
+- `npm test` runs five core suites, including real SQLite transaction/concurrency checks.
+- `npm run test:browser` runs five Playwright suites, covering Phase One regressions and Phase Two manual entry, rainouts/rescheduling, CSV preview/deduplication, empty calendars, backup/restore, and phone/tablet/desktop layouts. Set `CHROMIUM_PATH` for a system browser if needed. Playwright is only required for these optional browser checks, not ordinary app use.
+
+This work is on `feature/phase-two-calendars` for pull-request review. It is not merged or deployed. The older issue comment limited its handoff to 2A; the current user request expressly includes the complete Phase Two workflows implemented here. Phase Three analytics and scoring changes remain out of scope. No scoring-specific test module exists in this checkout; no scoring formula or existing inventory/report module is changed.
+
+Rollback considerations: payload extensions use the existing records table and require no migration. Keep a full backup before any future rollout. An older API can strip unfamiliar calendar fields on write; if reverting a future rollout, retain the new serializer or make calendar edits read-only until the compatible API is restored. This PR does not run a rollback or rewrite historical data.

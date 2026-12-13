@@ -8,4 +8,5 @@ html=html.replace("let res=await api('/api/photos',{method:'POST',headers:{'Cont
 if(!html.includes('LOCAL PREVIEW'))html=html.replace('<div id="error"', '<div style="background:#eef2e2;color:#576b40;padding:10px 14px;margin-top:16px;border:1px solid #d7e1c8;border-radius:5px;font-size:11px"><strong>LOCAL PREVIEW</strong> &nbsp; Records stay in this browser. Cloud publishing is pending; this copy does not sync across devices.</div><div id="error"');
 html=html.replace('Private grounds workspace','Local preview workspace');
 html=html.replace(/\/\/ Inventory balances[\s\S]*?(?=function render\(\))/ ,()=>['work/inventory-client.js','work/inventory-counts-core.js','work/inventory-counts-ui.js','work/inventory-metadata.js','work/inventory-report-core.js','work/inventory-report-ui.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\n');
+html=html.replace(/\/\* CALENDAR_MODULE_START \*\/[\s\S]*?\/\* CALENDAR_MODULE_END \*\//,()=> '/* CALENDAR_MODULE_START */\n'+['work/calendar-core.js','work/calendar-ui.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\n/* CALENDAR_MODULE_END */');
 fs.writeFileSync(process.argv[2],html);
